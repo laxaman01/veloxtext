@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatApp</title>
+<style>
+:root{--bg:#e0e0e0;--sur:#fff;--sb:#f7f7f7;--cb:#f4f6fb;--tx:#222;--mt:#888;--br:#ddd;--pr:#4f8ef7;--ph:#3a7ae0;--hv:#eef2ff;--ac:#dde8ff;--rb:#fff;--ib:#fff}
+[data-theme=dark]{--bg:#121212;--sur:#1e1e1e;--sb:#181818;--cb:#121212;--tx:#f0f0f0;--mt:#aaa;--br:#333;--pr:#3a7ae0;--ph:#2b61b8;--hv:#2a2a35;--ac:#323245;--rb:#242424;--ib:#2a2a2a}
+*{margin:0;padding:0;box-sizing:border-box;transition:background-color .3s,color .3s}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;justify-content:center;align-items:center}
+.page{display:none}.page.active{display:flex;justify-content:center;align-items:center;width:100vw;min-height:100vh}
+.box{background:var(--sur);border:1px solid var(--br);border-radius:12px;padding:32px 28px;width:360px}
+.box h2{font-size:22px;margin-bottom:6px}.box p{font-size:13px;color:var(--mt);margin-bottom:20px}
+.box input{width:100%;padding:12px;background:var(--ib);color:var(--tx);border:1px solid var(--br);border-radius:8px;font-size:14px;margin-bottom:12px;outline:none}
+.box input:focus,.irow input:focus,.ig input:focus,.ig textarea:focus{border-color:var(--pr)}
+.btn{width:100%;padding:12px;background:var(--pr);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px}
+.btn:hover{background:var(--ph)}
+.sw{margin-top:16px;font-size:13px;color:var(--mt);text-align:center}.sw a{color:var(--pr);cursor:pointer;font-weight:500}
+.err{color:#f44;font-size:13px;margin-bottom:12px;display:none;font-weight:500}.err.show{display:block}
+#pg-app{align-items:stretch;padding:0}
+.app{display:flex;width:100vw;height:100vh;background:var(--sur)}
+.sidebar{width:280px;background:var(--sb);border-right:1px solid var(--br);display:flex;flex-direction:column;flex-shrink:0}
+.stop{background:var(--pr);padding:16px;display:flex;align-items:center;justify-content:space-between;color:#fff}
+.stop h2{font-size:18px;font-weight:600}
+.ibtn{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:14px;cursor:pointer;border-radius:8px;padding:6px 10px;font-weight:500}
+.ibtn:hover{background:rgba(255,255,255,.3)}
+.srch{padding:10px 12px;border-bottom:1px solid var(--br)}
+.srch input{width:100%;padding:8px 12px;background:var(--ib);color:var(--tx);border:1px solid var(--br);border-radius:20px;font-size:13px;outline:none;transition:border-color .2s}
+.srch input:focus{border-color:var(--pr)}
+.contacts{flex:1;overflow-y:auto}
+.contact{display:flex;align-items:center;gap:12px;padding:12px 16px;cursor:pointer;border-bottom:1px solid var(--br)}
+.contact:hover{background:var(--hv)}.contact.active{background:var(--ac);border-left:4px solid var(--pr);padding-left:12px}
+.cn{font-size:15px;font-weight:600;color:var(--tx);margin-bottom:2px}
+.cs{font-size:12px;color:var(--mt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat{flex:1;display:flex;flex-direction:column;background:var(--cb)}
+.chat-hd{background:var(--sur);border-bottom:1px solid var(--br);padding:16px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.chat-hd h3{color:var(--tx);font-size:16px}.chat-hd p{color:var(--mt);font-size:13px}
+.msgs{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:65%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.4}
+.msg.sent{background:var(--pr);color:#fff;align-self:flex-end;border-bottom-right-radius:2px}
+.msg.recv{background:var(--rb);color:var(--tx);align-self:flex-start;border:1px solid var(--br);border-bottom-left-radius:2px}
+.msg .t{font-size:10px;opacity:.7;text-align:right;margin-top:6px}
+.irow{display:flex;gap:10px;padding:16px;border-top:1px solid var(--br);background:var(--sur);flex-shrink:0}
+.irow input{flex:1;padding:12px 18px;border:1px solid var(--br);background:var(--ib);color:var(--tx);border-radius:24px;font-size:14px;outline:none}
+.sbtn{background:var(--pr);color:#fff;border:none;width:44px;height:44px;border-radius:50%;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sbtn:hover{background:var(--ph);transform:scale(1.05)}
+.empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--mt);font-size:15px;gap:12px}
+.av{width:42px;height:42px;border-radius:50%;color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.mbg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);justify-content:center;align-items:center;z-index:99;backdrop-filter:blur(3px)}
+.mbg.show{display:flex}
+.modal{background:var(--sur);border-radius:14px;width:380px;overflow:hidden;border:1px solid var(--br);max-height:92vh;display:flex;flex-direction:column}
+.mhd{background:var(--pr);padding:16px 18px;display:flex;justify-content:space-between;align-items:center;color:#fff;flex-shrink:0}
+.mhd h3{font-size:16px;font-weight:600}
+.mhd button{background:rgba(255,255,255,.2);border:none;color:#fff;font-size:18px;cursor:pointer;border-radius:6px;width:28px;height:28px;line-height:1}
+.mscr{overflow-y:auto;flex:1}
+.mbody{padding:22px;display:flex;flex-direction:column;gap:18px}
+.av-sec{display:flex;align-items:flex-start;gap:16px}
+.big-av{width:70px;height:70px;border-radius:50%;color:#fff;font-size:24px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:background .3s}
+.avlbl{font-size:11px;color:var(--mt);margin-top:6px;text-align:center}
+.cpick{display:flex;flex-direction:column;gap:6px;flex:1}
+.cpick label{font-size:11px;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:.05em}
+.cdots{display:flex;flex-wrap:wrap;gap:8px}
+.cdot{width:22px;height:22px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:transform .15s,border-color .15s}
+.cdot:hover{transform:scale(1.2)}.cdot.selected{border-color:var(--tx);transform:scale(1.15)}
+.ig{display:flex;flex-direction:column;gap:5px}
+.ig label{font-size:11px;font-weight:600;color:var(--mt);text-transform:uppercase;letter-spacing:.05em}
+.ig input,.ig textarea{width:100%;padding:10px 12px;border:1px solid var(--br);border-radius:8px;background:var(--ib);color:var(--tx);font-size:14px;font-family:inherit;outline:none;transition:border-color .2s}
+.ig textarea{resize:none;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{padding:5px 11px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--br);background:var(--ib);color:var(--mt);transition:background .15s,color .15s,border-color .15s}
+.chip:hover{border-color:var(--pr);color:var(--pr);background:var(--hv)}.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.divr{border:none;border-top:1px solid var(--br);margin:2px 0}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:6px 0}
+.srow span{font-size:14px;font-weight:500}
+.bsave{width:100%;padding:11px;background:var(--pr);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer}
+.bsave:hover{background:var(--ph)}
+.bout{width:100%;padding:10px;background:transparent;color:#f44;border:1px solid #f44;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
+.bout:hover{background:#f44;color:#fff}
+.tgl{position:relative;display:inline-block;width:44px;height:24px}
+.tgl input{opacity:0;width:0;height:0}
+.sldr{position:absolute;cursor:pointer;inset:0;background:#ccc;transition:.4s;border-radius:24px}
+.sldr:before{position:absolute;content:"";height:18px;width:18px;left:3px;bottom:3px;background:#fff;transition:.4s;border-radius:50%}
+input:checked+.sldr{background:var(--pr)}
+input:checked+.sldr:before{transform:translateX(20px)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(60px);background:#222;color:#fff;padding:10px 20px;border-radius:8px;font-size:14px;z-index:200;opacity:0;transition:opacity .3s,transform .3s}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.nores{padding:16px;font-size:13px;color:var(--mt);text-align:center}
+</style>
+</head>
+<body>
+
+<div class="page active" id="pg-login">
+  <div class="box">
+    <h2>👾VELOX TEXT</h2><p>Sign in to your account</p>
+    <div class="err" id="le"></div>
+    <input type="email" id="le-em" placeholder="Email">
+    <input type="password" id="le-pw" placeholder="Password">
+    <button class="btn" onclick="login()">Sign In</button>
+    <div class="sw">No account? <a onclick="show('pg-signup')">Create one</a></div>
+  </div>
+</div>
+
+<div class="page" id="pg-signup">
+  <div class="box">
+    <h2>👾VELOX TEXT</h2><p>Create your account</p>
+    <div class="err" id="se"></div>
+    <input type="text" id="se-nm" placeholder="Full Name">
+    <input type="email" id="se-em" placeholder="Email">
+    <input type="password" id="se-pw" placeholder="Password (min 6 chars)">
+    <button class="btn" onclick="signup()">Sign Up</button>
+    <div class="sw">Have an account? <a onclick="show('pg-login')">Sign in</a></div>
+  </div>
+</div>
+
+<div class="page" id="pg-app">
+  <div class="app">
+    <div class="sidebar">
+      <div class="stop">👾VELOX TEXT<h2></h2><button class="ibtn" onclick="openProfile()">⚙️ Profile</button></div>
+      <div class="srch"><input id="srchIn" type="text" placeholder="🔍  Search contacts…" oninput="buildContacts()"></div>
+      <div class="contacts" id="contacts"></div>
+    </div>
+    <div class="chat" id="chat">
+      <div class="empty"><div style="font-size:48px;opacity:.5">💬</div><p>Select a contact to start messaging</p></div>
+    </div>
+  </div>
+</div>
+
+<div class="mbg" id="profileModal">
+  <div class="modal">
+    <div class="mhd"><h3>Profile &amp; Settings</h3><button onclick="closeProfile()">✕</button></div>
+    <div class="mscr"><div class="mbody">
+      <div class="av-sec">
+        <div><div class="big-av" id="prof-av">A</div><div class="avlbl">Avatar</div></div>
+        <div class="cpick"><label>Avatar color</label><div class="cdots" id="colorDots"></div></div>
+      </div>
+      <div class="ig"><label>Display Name</label><input type="text" id="prof-name" oninput="onNameInput()"></div>
+      <div class="ig"><label>Bio</label><textarea id="prof-bio" rows="2" placeholder="About yourself…"></textarea></div>
+      <div class="ig">
+        <label>Status</label>
+        <input type="text" id="prof-status" placeholder="E.g. Busy, Available…" oninput="clearChip()">
+        <div class="chips" id="statusChips"></div>
+      </div>
+      <button class="bsave" onclick="saveProfile()">Save Changes</button>
+      <hr class="divr">
+      <div class="srow"><span>Dark Mode</span><label class="tgl"><input type="checkbox" id="theme-toggle" onchange="toggleTheme()"><span class="sldr"></span></label></div>
+      <button class="bout" onclick="logout()">Sign Out</button>
+    </div></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+if(localStorage.getItem('theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');document.getElementById('theme-toggle').checked=true;}
+
+var gU=()=>JSON.parse(localStorage.getItem('cu')||'[]');
+var sU=u=>localStorage.setItem('cu',JSON.stringify(u));
+var gM=()=>JSON.parse(localStorage.getItem('cm')||'null');
+var sM=u=>localStorage.setItem('cm',JSON.stringify(u));
+var gMsg=()=>JSON.parse(localStorage.getItem('cmsg')||'{}');
+var sMsg=m=>localStorage.setItem('cmsg',JSON.stringify(m));
+
+var COLORS=["#4f8ef7","#e91e8c","#f7971e","#11998e","#eb3349","#9c27b0","#009688","#FF5722","#607D8B"];
+var PRESETS=["Available","Busy","At work","In a meeting","Do not disturb","Away","Coding 💻","On a call 📞"];
+var SEEDS=[
+  {id:'seed1',name:'Arjun Singh',email:'arjun@ex.com',pass:'123',status:'Coding 💻',bio:'Full-stack dev',color:'#4f8ef7'},
+  {id:'seed2',name:'Priya Sharma',email:'priya@ex.com',pass:'123',status:'At the gym 🏋️',bio:'Fitness & design',color:'#e91e8c'},
+  {id:'seed3',name:'Rahul Dev',email:'rahul@ex.com',pass:'123',status:'Available',bio:'',color:'#f7971e'}
+];
+
+var pColor=n=>COLORS[n.charCodeAt(0)%COLORS.length];
+var ini=n=>n.trim().split(/\s+/).map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?';
+var esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+var $=id=>document.getElementById(id);
+var activeId=null,selColor=null;
+
+function show(pg){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(pg).classList.add('active');}
+function setErr(id,msg){var e=$(id);e.textContent=msg;e.classList.add('show');}
+function clrErr(id){$(id).classList.remove('show');}
+
+function login(){
+  clrErr('le');
+  var em=$('le-em').value.trim(),pw=$('le-pw').value;
+  if(!em||!pw)return setErr('le','Fill in all fields');
+  var u=gU().find(u=>u.email===em&&u.pass===pw);
+  if(!u)return setErr('le','Wrong email or password');
+  sM(u);seed();openApp();
+}
+
+function signup(){
+  clrErr('se');
+  var nm=$('se-nm').value.trim(),em=$('se-em').value.trim(),pw=$('se-pw').value;
+  if(!nm||!em||!pw)return setErr('se','Fill in all fields');
+  if(pw.length<6)return setErr('se','Password min 6 chars');
+  var users=gU();
+  if(users.find(u=>u.email===em))return setErr('se','Email already in use');
+  var u={id:Date.now()+'',name:nm,email:em,pass:pw,status:'Available',bio:'',color:pColor(nm)};
+  users.push(u);sU(users);sM(u);seed();openApp();
+}
+
+function logout(){localStorage.removeItem('cm');activeId=null;closeProfile();show('pg-login');$('le-pw').value='';}
+function openApp(){show('pg-app');buildContacts();}
+function getTime(){var d=new Date(),m=d.getMinutes();return(d.getHours()%12||12)+':'+(m<10?'0'+m:m)+(d.getHours()>=12?' PM':' AM');}
+
+function buildContacts(){
+  var me=gM(),q=($('srchIn').value||'').toLowerCase().trim();
+  var users=gU().filter(u=>u.id!==me.id&&(!q||u.name.toLowerCase().includes(q)||u.status.toLowerCase().includes(q)));
+  var msgs=gMsg(),html='';
+  if(!users.length){
+    html='<div class="nores">'+(q?'No results for "'+esc(q)+'"':'No contacts yet.')+'</div>';
+  } else {
+    users.forEach(u=>{
+      var key=[me.id,u.id].sort().join('_'),thread=msgs[key]||[];
+      var last=thread.length?thread[thread.length-1].text:(u.status||'Available');
+      html+='<div class="contact'+(u.id===activeId?' active':'')+'" onclick="openChat(\''+u.id+'\')">'+
+        '<div class="av" style="background:'+u.color+'">'+ini(u.name)+'</div>'+
+        '<div style="flex:1;overflow:hidden"><div class="cn">'+esc(u.name)+'</div><div class="cs">'+esc(last)+'</div></div></div>';
+    });
+  }
+  $('contacts').innerHTML=html;
+}
+
+function openChat(uid){
+  activeId=uid;buildContacts();
+  var me=gM(),u=gU().find(x=>x.id===uid),thread=gMsg()[[me.id,uid].sort().join('_')]||[];
+  var mh=thread.map(m=>'<div class="msg '+(m.from===me.id?'sent':'recv')+'">'+esc(m.text)+'<div class="t">'+m.time+'</div></div>').join('');
+  if(!mh)mh='<div style="text-align:center;color:var(--mt);font-size:13px;margin-top:20px">Say hi to '+esc(u.name)+' 👋</div>';
+  $('chat').innerHTML=
+    '<div class="chat-hd"><div class="av" style="background:'+u.color+'">'+ini(u.name)+'</div>'+
+    '<div><h3>'+esc(u.name)+'</h3><p>'+esc(u.status||'Available')+(u.bio?' · '+esc(u.bio):'')+' </p></div></div>'+
+    '<div class="msgs" id="mb">'+mh+'</div>'+
+    '<div class="irow"><input id="mi" type="text" placeholder="Type a message…"><button class="sbtn" onclick="sendMsg()">➤</button></div>';
+  scrollDown();
+  $('mi').addEventListener('keydown',e=>{if(e.key==='Enter')sendMsg();});
+}
+
+function sendMsg(){
+  var text=$('mi').value.trim();if(!text||!activeId)return;
+  var me=gM(),key=[me.id,activeId].sort().join('_'),all=gMsg();
+  if(!all[key])all[key]=[];
+  var entry={from:me.id,text,time:getTime()};
+  all[key].push(entry);sMsg(all);
+  var d=document.createElement('div');d.className='msg sent';
+  d.innerHTML=esc(text)+'<div class="t">'+entry.time+'</div>';
+  $('mb').appendChild(d);$('mi').value='';scrollDown();buildContacts();
+}
+
+function scrollDown(){var b=$('mb');if(b)b.scrollTop=b.scrollHeight;}
+
+function buildColorDots(cur){
+  $('colorDots').innerHTML=COLORS.map(c=>'<div class="cdot'+(c===cur?' selected':'')+'" style="background:'+c+'" data-color="'+c+'" onclick="selCol(this)"></div>').join('');
+}
+function selCol(el){selColor=el.dataset.color;document.querySelectorAll('.cdot').forEach(d=>d.classList.remove('selected'));el.classList.add('selected');$('prof-av').style.background=selColor;}
+function buildChips(cur){$('statusChips').innerHTML=PRESETS.map(s=>'<div class="chip'+(s===cur?' on':'')+'" onclick="selChip(this)">'+esc(s)+'</div>').join('');}
+function selChip(el){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');$('prof-status').value=el.textContent;}
+function clearChip(){document.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));}
+function onNameInput(){$('prof-av').textContent=ini($('prof-name').value)||'?';}
+
+function openProfile(){
+  var me=gM();selColor=me.color||pColor(me.name);
+  var av=$('prof-av');av.style.background=selColor;av.textContent=ini(me.name);
+  $('prof-name').value=me.name;$('prof-bio').value=me.bio||'';$('prof-status').value=me.status||'';
+  buildColorDots(selColor);buildChips(me.status||'');$('profileModal').classList.add('show');
+}
+function closeProfile(){$('profileModal').classList.remove('show');}
+
+function saveProfile(){
+  var me=gM(),nm=$('prof-name').value.trim()||me.name;
+  me.name=nm;me.bio=$('prof-bio').value.trim();me.status=$('prof-status').value.trim()||'Available';me.color=selColor||pColor(nm);
+  sM(me);var users=gU(),i=users.findIndex(u=>u.id===me.id);
+  if(i>-1){users[i]=me;sU(users);}
+  closeProfile();buildContacts();showToast('✓ Profile saved');
+}
+
+function showToast(msg){var t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+
+function toggleTheme(){
+  var dk=$('theme-toggle').checked;
+  dk?document.documentElement.setAttribute('data-theme','dark'):document.documentElement.removeAttribute('data-theme');
+  localStorage.setItem('theme',dk?'dark':'light');
+}
+
+function seed(){
+  var users=gU(),changed=false;
+  SEEDS.forEach(s=>{if(!users.find(u=>u.id===s.id)){users.push(s);changed=true;}});
+  if(changed)sU(users);
+}
+
+if(gM()){seed();openApp();}
+</script>
+</body>
+</html>
